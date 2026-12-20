@@ -1,0 +1,6 @@
+{
+  "name": "CreaseBid",
+  "description": "Manage custom fantasy cricket auctions with friends, enforce squad and bidding rules, and track live tournament leaderboards and team scoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

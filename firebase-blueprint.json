@@ -1,0 +1,406 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile owned strictly by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserLeagueRef": {
+      "title": "UserLeagueRef",
+      "description": "Per-user index referencing leagues the user has created or joined.",
+      "type": "object",
+      "properties": {
+        "leagueId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "code": { "type": "string", "minLength": 6, "maxLength": 8, "pattern": "^[A-Z0-9]+$" },
+        "role": { "type": "string", "enum": ["commissioner", "manager"] },
+        "status": { "type": "string", "enum": ["setup", "auction", "tournament", "completed"] },
+        "seasonLabel": { "type": "string", "maxLength": 40 },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["leagueId", "name", "code", "role", "status", "joinedAt"]
+    },
+    "LeagueInvite": {
+      "title": "LeagueInvite",
+      "description": "Invite code lookup mapping a 6-8 character code to a league ID.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 8, "pattern": "^[A-Z0-9]+$" },
+        "leagueId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leagueName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "leagueId", "leagueName", "ownerId", "createdAt"]
+    },
+    "League": {
+      "title": "League",
+      "description": "Fantasy cricket league supporting Classic Auction, Snake Draft, and Blind Auction (Split or Steal) modes.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "code": { "type": "string", "minLength": 6, "maxLength": 8, "pattern": "^[A-Z0-9]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["setup", "auction", "tournament", "completed"] },
+        "mode": { "type": "string", "enum": ["auction", "draft", "blind_auction"] },
+        "tournamentPreset": { "type": "string", "enum": ["SA20", "T20", "CUSTOM"] },
+        "seasonLabel": { "type": "string", "maxLength": 40 },
+        "format": { "type": "string", "enum": ["T20", "ODI", "TEST"] },
+        "currencyUnit": { "type": "string", "enum": ["Cr", "L", "pts"] },
+        "auctionRules": { "type": "object" },
+        "scoringRules": { "type": "object" },
+        "blindRules": { "type": "object" },
+        "draftState": { "type": "object" },
+        "activeLotPlayerId": { "type": "string", "maxLength": 128 },
+        "activeBidAmount": { "type": "number" },
+        "activeBidTeamId": { "type": "string", "maxLength": 128 },
+        "lotStatus": { "type": "string", "enum": ["idle", "bidding", "sold", "unsold"] },
+        "lotEndsAt": { "type": "string", "format": "date-time" },
+        "lotUpdatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "code",
+        "ownerId",
+        "status",
+        "seasonLabel",
+        "format",
+        "currencyUnit",
+        "auctionRules",
+        "scoringRules",
+        "activeLotPlayerId",
+        "activeBidAmount",
+        "activeBidTeamId",
+        "lotStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeagueMember": {
+      "title": "LeagueMember",
+      "description": "Membership document controlling RBAC access to a league and its subcollections.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "teamId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["commissioner", "manager"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "teamId", "role", "joinedAt"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "Friend franchise team participating in the auction/draft and tournament leaderboard.",
+      "type": "object",
+      "properties": {
+        "leagueId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "shortCode": { "type": "string", "minLength": 2, "maxLength": 5 },
+        "managerName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "color": { "type": "string", "maxLength": 16, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "purseTotal": { "type": "number" },
+        "purseSpent": { "type": "number" },
+        "captainPlayerId": { "type": "string", "maxLength": 128 },
+        "viceCaptainPlayerId": { "type": "string", "maxLength": 128 },
+        "squadCount": { "type": "number" },
+        "overseasCount": { "type": "number" },
+        "totalPoints": { "type": "number" },
+        "forceDecisionTokens": { "type": "number" },
+        "dropsUsed": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "leagueId",
+        "ownerId",
+        "name",
+        "shortCode",
+        "managerName",
+        "color",
+        "purseTotal",
+        "purseSpent",
+        "captainPlayerId",
+        "viceCaptainPlayerId",
+        "squadCount",
+        "overseasCount",
+        "totalPoints",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "Cricket player in a league pool supporting SA20/T20 rosters, bundles, drops, and shared tie ownership.",
+      "type": "object",
+      "properties": {
+        "leagueId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "isOverseas": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["BAT", "BOWL", "AR", "WK"] },
+        "realTeam": { "type": "string", "maxLength": 20 },
+        "basePrice": { "type": "number" },
+        "setOrder": { "type": "number" },
+        "setName": { "type": "string", "maxLength": 40 },
+        "auctionStatus": { "type": "string", "enum": ["available", "active", "sold", "unsold"] },
+        "soldPrice": { "type": "number" },
+        "soldToTeamId": { "type": "string", "maxLength": 128 },
+        "coOwnerTeamIds": { "type": "array" },
+        "category": { "type": "string", "enum": ["A", "B", "C"] },
+        "bundleNumber": { "type": "number" },
+        "draftPickNumber": { "type": "number" },
+        "isDroppedPool": { "type": "boolean" },
+        "droppedFromTeamId": { "type": "string", "maxLength": 128 },
+        "battingStyle": { "type": "string", "maxLength": 40 },
+        "bowlingStyle": { "type": "string", "maxLength": 40 },
+        "totalPoints": { "type": "number" },
+        "matchesPlayed": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "leagueId",
+        "name",
+        "country",
+        "isOverseas",
+        "role",
+        "realTeam",
+        "basePrice",
+        "setOrder",
+        "setName",
+        "auctionStatus",
+        "soldPrice",
+        "soldToTeamId",
+        "battingStyle",
+        "bowlingStyle",
+        "totalPoints",
+        "matchesPlayed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlindBundle": {
+      "title": "BlindBundle",
+      "description": "2-player bundle for Split or Steal blind auction resolution with tie-breaks and Force-Decision bounty.",
+      "type": "object",
+      "properties": {
+        "leagueId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bundleNumber": { "type": "number" },
+        "phase": { "type": "string", "enum": ["marquee", "open"] },
+        "setName": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "enum": ["A", "B", "C"] },
+        "minBid": { "type": "number" },
+        "playerAId": { "type": "string", "maxLength": 128 },
+        "playerBId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["upcoming", "bidding", "tiebreak", "force_check", "choose", "resolved"] },
+        "bids": { "type": "object" },
+        "bidOffActive": { "type": "boolean" },
+        "bidOffTeamIds": { "type": "array" },
+        "bidOffHighBid": { "type": "number" },
+        "bidOffHighTeamId": { "type": "string", "maxLength": 128 },
+        "winnerTeamId": { "type": "string", "maxLength": 128 },
+        "winnerBid": { "type": "number" },
+        "runnerUpTeamIds": { "type": "array" },
+        "runnerUpBid": { "type": "number" },
+        "isSecondPlaceTie": { "type": "boolean" },
+        "forcedByTeamId": { "type": "string", "maxLength": 128 },
+        "forcedOption": { "type": "string", "enum": ["", "A", "B"] },
+        "chosenOption": { "type": "string", "enum": ["", "A", "B"] },
+        "winnerPickedPlayerId": { "type": "string", "maxLength": 128 },
+        "winnerPaid": { "type": "number" },
+        "runnerUpPaid": { "type": "number" },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "leagueId",
+        "bundleNumber",
+        "phase",
+        "setName",
+        "category",
+        "minBid",
+        "playerAId",
+        "playerBId",
+        "status",
+        "bids",
+        "bidOffActive",
+        "bidOffTeamIds",
+        "bidOffHighBid",
+        "bidOffHighTeamId",
+        "winnerTeamId",
+        "winnerBid",
+        "runnerUpTeamIds",
+        "runnerUpBid",
+        "isSecondPlaceTie",
+        "forcedByTeamId",
+        "forcedOption",
+        "chosenOption",
+        "winnerPickedPlayerId",
+        "winnerPaid",
+        "runnerUpPaid",
+        "updatedAt"
+      ]
+    },
+    "Bid": {
+      "title": "Bid",
+      "description": "Immutable auction bid event logged for each raised paddle.",
+      "type": "object",
+      "properties": {
+        "leagueId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teamId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teamName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "bidderUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["leagueId", "playerId", "teamId", "teamName", "bidderUid", "amount", "createdAt"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Tournament match record for tracking player performances and fantasy scoring.",
+      "type": "object",
+      "properties": {
+        "leagueId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "matchNumber": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "teamA": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "teamB": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "venue": { "type": "string", "maxLength": 80 },
+        "matchDate": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["scheduled", "completed"] },
+        "potmPlayerId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "leagueId",
+        "matchNumber",
+        "title",
+        "teamA",
+        "teamB",
+        "venue",
+        "matchDate",
+        "status",
+        "potmPlayerId",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchPerformance": {
+      "title": "MatchPerformance",
+      "description": "Individual player statistical line and computed fantasy points for a match.",
+      "type": "object",
+      "properties": {
+        "leagueId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "matchId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "teamId": { "type": "string", "maxLength": 128 },
+        "played": { "type": "boolean" },
+        "runs": { "type": "number" },
+        "ballsFaced": { "type": "number" },
+        "fours": { "type": "number" },
+        "sixes": { "type": "number" },
+        "isOut": { "type": "boolean" },
+        "wickets": { "type": "number" },
+        "oversBowled": { "type": "number" },
+        "runsConceded": { "type": "number" },
+        "maidens": { "type": "number" },
+        "catches": { "type": "number" },
+        "stumpings": { "type": "number" },
+        "runOutsDirect": { "type": "number" },
+        "runOutsAssist": { "type": "number" },
+        "isPotm": { "type": "boolean" },
+        "basePoints": { "type": "number" },
+        "effectivePoints": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "leagueId",
+        "matchId",
+        "playerId",
+        "playerName",
+        "teamId",
+        "played",
+        "runs",
+        "ballsFaced",
+        "fours",
+        "sixes",
+        "isOut",
+        "wickets",
+        "oversBowled",
+        "runsConceded",
+        "maidens",
+        "catches",
+        "stumpings",
+        "runOutsDirect",
+        "runOutsAssist",
+        "isPotm",
+        "basePoints",
+        "effectivePoints",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private authenticated user profile."
+    },
+    "/users/{userId}/leagues/{leagueId}": {
+      "schema": { "$ref": "UserLeagueRef" },
+      "description": "List of leagues the user belongs to."
+    },
+    "/leagueInvites/{code}": {
+      "schema": { "$ref": "LeagueInvite" },
+      "description": "Direct invite code lookup doc for joining a league."
+    },
+    "/leagues/{leagueId}": {
+      "schema": { "$ref": "League" },
+      "description": "League settings, custom mode (auction/draft/blind_auction), rules, and active lot/draft state."
+    },
+    "/leagues/{leagueId}/members/{memberId}": {
+      "schema": { "$ref": "LeagueMember" },
+      "description": "League members with role and assigned team."
+    },
+    "/leagues/{leagueId}/teams/{teamId}": {
+      "schema": { "$ref": "Team" },
+      "description": "Fantasy teams competing in the league, including Force-Decision tokens and drop counters."
+    },
+    "/leagues/{leagueId}/players/{playerId}": {
+      "schema": { "$ref": "Player" },
+      "description": "League player pool including SA20 bundle metadata, co-owners, and drop pool flags."
+    },
+    "/leagues/{leagueId}/blindBundles/{bundleId}": {
+      "schema": { "$ref": "BlindBundle" },
+      "description": "2-player bundles for Split or Steal blind auctions."
+    },
+    "/leagues/{leagueId}/bids/{bidId}": {
+      "schema": { "$ref": "Bid" },
+      "description": "Immutable live bid history for auctions."
+    },
+    "/leagues/{leagueId}/matches/{matchId}": {
+      "schema": { "$ref": "Match" },
+      "description": "Tournament schedule and match status."
+    },
+    "/leagues/{leagueId}/matches/{matchId}/performances/{playerId}": {
+      "schema": { "$ref": "MatchPerformance" },
+      "description": "Player match statistics and fantasy points."
+    }
+  }
+}
